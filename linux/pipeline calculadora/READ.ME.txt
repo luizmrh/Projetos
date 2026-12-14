@@ -1,0 +1,80 @@
+Documentação – Pipeline CI/CD do projeto Calculadora Java
+
+
+O projeto consiste na criação de uma pipeline CI/CD utilizando Jenkins para automatizar o processo de integração, compilação, testes, análise de qualidade e armazenamento de uma aplicação desenvolvida em Java.
+
+O objetivo principal foi construir um fluxo automatizado no qual o Jenkins é responsável por coordenar as diferentes ferramentas utilizadas durante o processo, desde a obtenção do código-fonte até a publicação do arquivo final (JAR) em um repositório de artefatos Nexus.
+
+
+1. GitHub – Versionamento e armazenamento do código
+O GitHub é utilizado como repositório remoto do projeto, armazenando os arquivos da aplicação Java, incluindo o código-fonte, os testes e os arquivos de configuração necessários para sua construção.
+
+A integração com o Jenkins permite que a pipeline obtenha o código diretamente do repositório, utilizando o Git para realizar o processo de clonagem ou atualização dos arquivos.
+
+Dessa maneira, o Jenkins sempre trabalha com a versão do código definida na configuração da pipeline, evitando a necessidade de transferir manualmente os arquivos para o servidor.
+2. Jenkins – Automação e gerenciamento da pipeline
+O Jenkins é a ferramenta central do projeto. Sua responsabilidade é coordenar todas as etapas do processo CI/CD, executando as tarefas na ordem definida no arquivo Jenkinsfile.
+
+O Jenkinsfile contém as instruções que determinam como a pipeline deve funcionar, quais ferramentas serão utilizadas e quais comandos devem ser executados em cada estágio.
+
+Por meio dos estágios (stages), o Jenkins organiza o processo em etapas independentes, facilitando o acompanhamento da execução, a identificação de erros e a manutenção da automação.
+
+Também foram utilizadas configurações de ferramentas, credenciais e integrações com os demais serviços, permitindo que o Jenkins se comunique com Maven, SonarQube e Nexus.
+
+3. Maven – Compilação, testes e empacotamento
+O Maven é utilizado para gerenciar o processo de construção da aplicação Java.
+
+Ele permite organizar as dependências do projeto, executar testes automatizados, compilar o código-fonte e gerar o arquivo final da aplicação.
+
+Durante a pipeline, são executados comandos como mvn test, responsável por executar os testes automatizados, e mvn install, utilizado para construir o projeto e instalar o artefato gerado no repositório local do Maven.
+
+Ao final desse processo, é produzido um arquivo com extensão .jar, que representa a aplicação Java compilada e empacotada.
+
+Esse arquivo será utilizado posteriormente na etapa de publicação no Nexus.
+
+4. SonarQube – Análise da qualidade do código
+Após o processo de construção da aplicação, a pipeline executa uma etapa de análise estática utilizando o SonarQube.
+
+Essa ferramenta examina o código-fonte com o objetivo de identificar possíveis problemas que possam comprometer sua qualidade, segurança e manutenção.
+
+Entre os aspectos analisados estão bugs, vulnerabilidades, Code Smells e cobertura de testes, quando essa métrica está configurada e disponível.
+
+A integração acontece por meio do SonarScanner, executado pelo Jenkins. São informadas propriedades como a identificação do projeto, o nome da aplicação, o diretório do código-fonte e o diretório dos arquivos compilados.
+
+Dessa forma, o SonarQube recebe os dados necessários para realizar a análise e disponibilizar os resultados em seu painel de gerenciamento.
+
+5. Quality Gate – Validação da qualidade
+Depois que o SonarQube conclui a análise, a pipeline executa a etapa de Quality Gate.
+
+O Quality Gate funciona como um mecanismo de validação que verifica se o resultado da análise atende aos critérios de qualidade definidos no SonarQube.
+
+No Jenkins, foi utilizado o comando waitForQualityGate, responsável por aguardar o resultado dessa avaliação.
+
+Também foi configurada a opção abortPipeline: true, que determina a interrupção da pipeline caso o Quality Gate seja reprovado.
+
+Para que essa comunicação funcione corretamente, foi necessário configurar um webhook no SonarQube apontando para o endpoint do Jenkins.
+
+O webhook permite que o SonarQube envie uma notificação ao Jenkins assim que o processamento da análise for concluído, evitando que o Jenkins precise consultar continuamente o resultado.
+
+Essa etapa é importante porque impede que um artefato seja publicado no Nexus quando a análise de qualidade não atende aos critérios estabelecidos.
+6. Nexus – Armazenamento e gerenciamento dos artefatos
+Após a aprovação do Quality Gate, a pipeline avança para a etapa de publicação do artefato no Nexus.
+
+O Nexus é utilizado como repositório de artefatos, permitindo armazenar e organizar os arquivos gerados durante o processo de construção da aplicação.
+
+Para realizar essa integração, foi utilizado o plugin Nexus Artifact Uploader no Jenkins.
+
+A configuração informa os dados necessários para realizar o envio, como endereço do servidor Nexus, credenciais de autenticação, identificador do grupo, nome do artefato, versão, repositório de destino e caminho do arquivo JAR.
+
+No projeto, o artefato publicado foi identificado como calculadora-devops, com versão 1.0, pertencente ao grupo com.devops e armazenado no repositório vprofile.
+
+Com isso, o arquivo compilado fica disponível no Nexus para utilização em etapas posteriores, como implantação em ambientes de desenvolvimento, homologação ou produção.
+
+7. Resultado final do projeto
+Ao concluir a implementação, foi possível executar todo o fluxo de maneira integrada, utilizando o Jenkins como ferramenta central de automação.
+
+A pipeline conseguiu obter o código do GitHub, executar as tarefas de construção e testes com Maven, realizar a análise estática com SonarQube, aguardar a aprovação do Quality Gate e, por fim, publicar o arquivo JAR no Nexus.
+
+Durante o desenvolvimento, também foi necessário solucionar problemas de configuração e comunicação entre os serviços, principalmente relacionados à memória disponível para execução das ferramentas e à configuração do webhook entre SonarQube e Jenkins.
+
+Essas situações permitiram compreender melhor a importância da integração entre as ferramentas e como problemas em uma determinada etapa podem impedir a continuidade de todo o processo.
