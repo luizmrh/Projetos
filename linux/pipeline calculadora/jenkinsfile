@@ -73,7 +73,7 @@ pipeline {
                         [
                             artifactId: 'calculadora-devops',
                             classifier: '',
-                            file: 'linux/pipeline calculadora/target/calculadora-devops-1.0.jar',
+                            file: 'linux/pipeline calculadora/target/calculadora-devops-2.0.jar',
                             type: 'jar'
                         ]
                     ]
