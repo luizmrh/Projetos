@@ -81,6 +81,14 @@ pipeline {
             }
         }
 
+
+    steps {
+        dir('linux/pipeline calculadora') {
+            sh 'mvn checkstyle:checkstyle'
+        }
+    }
+}
+
     } 
 
 
