@@ -1,0 +1,7 @@
+from eclipse-temurin:17-jre
+
+workdir /app
+
+copy target/calculadora-devops-1.1.jar app.jar
+
+entrypoint ["java", "-jar", "app.jar"]

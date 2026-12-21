@@ -82,12 +82,50 @@ pipeline {
         }
 
 
+stage('Docker Build') {
+    steps {
+        dir('linux/pipeline calculadora') {
+            sh '''
+                docker build -t localhost:8082/calculadora-devops:1.1 .
+            '''
+        }
+    }
+}
+
+
+
+
+stage('Docker Push') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'nexuslogin',
+            usernameVariable: 'NEXUS_USER',
+            passwordVariable: 'NEXUS_PASS'
+        )]) {
+            sh '''
+                printf '%s' "$NEXUS_PASS" | docker login localhost:8082 \
+                -u "$NEXUS_USER" --password-stdin
+
+                docker push localhost:8082/calculadora-devops:1.1
+
+                docker logout localhost:8082
+            '''
+        }
+    }
+}
+
+
+
+
     steps {
         dir('linux/pipeline calculadora') {
             sh 'mvn checkstyle:checkstyle'
         }
     }
 }
+
+
+
 
     } 
 
