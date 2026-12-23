@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -11,7 +12,7 @@ pipeline {
         stage('Fetch Code') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/luizmrh/Projetos'
+                    url: 'https://github.com/luizmrh/Projetos.git'
             }
         }
 
@@ -81,66 +82,54 @@ pipeline {
             }
         }
 
+        stage('Docker Build') {
+            steps {
+                dir('linux/pipeline calculadora') {
+                    sh '''
+                        docker build -t localhost:8082/calculadora-devops:1.1 .
+                    '''
+                }
+            }
+        }
 
-stage('Docker Build') {
-    steps {
-        dir('linux/pipeline calculadora') {
-            sh '''
-                docker build -t localhost:8082/calculadora-devops:1.1 .
-            '''
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'nexuslogin',
+                    usernameVariable: 'NEXUS_USER',
+                    passwordVariable: 'NEXUS_PASS'
+                )]) {
+                    sh '''
+                        printf '%s' "$NEXUS_PASS" | docker login localhost:8082 \
+                        -u "$NEXUS_USER" --password-stdin
+
+                        docker push localhost:8082/calculadora-devops:1.1
+
+                        docker logout localhost:8082
+                    '''
+                }
+            }
+        }
+
+        stage('Checkstyle') {
+            steps {
+                dir('linux/pipeline calculadora') {
+                    sh 'mvn checkstyle:checkstyle'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Slack Notifications.'
+
+            slackSend(
+                channel: '#devopsteste',
+                color: currentBuild.currentResult == 'SUCCESS' ? 'good' : 'danger',
+                message: "*${currentBuild.currentResult}:* Job ${env.JOB_NAME} build ${env.BUILD_NUMBER} \n More info at: ${env.BUILD_URL}"
+            )
         }
     }
 }
 
-
-
-
-stage('Docker Push') {
-    steps {
-        withCredentials([usernamePassword(
-            credentialsId: 'nexuslogin',
-            usernameVariable: 'NEXUS_USER',
-            passwordVariable: 'NEXUS_PASS'
-        )]) {
-            sh '''
-                printf '%s' "$NEXUS_PASS" | docker login localhost:8082 \
-                -u "$NEXUS_USER" --password-stdin
-
-                docker push localhost:8082/calculadora-devops:1.1
-
-                docker logout localhost:8082
-            '''
-        }
-    }
-}
-
-
-
-
-    steps {
-        dir('linux/pipeline calculadora') {
-            sh 'mvn checkstyle:checkstyle'
-        }
-    }
-}
-
-
-
-
-    } 
-
-
-
- post {
-    always {
-        echo 'Slack Notifications.'
-
-        slackSend(
-            channel: '#devopsteste',
-            color: currentBuild.currentResult == 'SUCCESS' ? 'good' : 'danger',
-            message: "*${currentBuild.currentResult}:* Job ${env.JOB_NAME} build ${env.BUILD_NUMBER} \n More info at: ${env.BUILD_URL}"
-        )
-    }
-}
-
-}     
